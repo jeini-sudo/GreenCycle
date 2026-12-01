@@ -11,6 +11,7 @@ use Illuminate\Http\Response;
 use App\Models\Seed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Models\User;
 
 class TreeController extends Controller
 {
@@ -32,11 +33,17 @@ class TreeController extends Controller
 
         $tree = $seed->special_seed
             ? $this->createSpecialTree($request, $seed)
-            : $request->user()->trees()->create($request->validated());
+            : $request->user()->trees()->create([
+                'seed_id' => $seed->id,
+            ]);
 
         return (new TreeResource($tree->load('seed')))
             ->response()
-            ->setStatusCode(Response::HTTP_CREATED);
+            ->setStatusCode(
+                $tree->wasRecentlyCreated
+                ? Response::HTTP_CREATED
+                : Response::HTTP_OK
+            );
     }
 
     public function show(Request $request, Tree $tree)
@@ -54,15 +61,45 @@ class TreeController extends Controller
 
     private function ensureUserOwnsTree(Request $request, Tree $tree): void
     {
-        abort_unless($tree->user_id === $request->user()->id, Response::HTTP_FORBIDDEN);
+        abort_unless(
+            $tree->user_id === $request->user()->id,
+            Response::HTTP_FORBIDDEN
+        );
     }
 
+    private function createSpecialTree(
+        StoreTreeRequest $request,
+        Seed $seed
+    ): Tree {
+        $validated = validator([
+            'idempotency_key' => $request->header('Idempotency-Key'),
+        ], [
+            'idempotency_key' => ['required', 'uuid'],
+        ])->validate();
 
-    private function createSpecialTree(StoreTreeRequest $request, Seed $seed): Tree
-    {
-        return DB::transaction(function () use ($request, $seed) {
-            $inventory = $request->user()
-                ->inventory()
+        return DB::transaction(function () use ($request, $seed, $validated) {
+            $user = User::query()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $key = $validated['idempotency_key'];
+
+            $previousTree = $user->trees()
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($previousTree) {
+                abort_unless(
+                    $previousTree->seed_id === $seed->id,
+                    Response::HTTP_CONFLICT,
+                    'Esta clave pertenece a otra operación.'
+                );
+
+                return $previousTree;
+            }
+
+            $inventory = $user->inventory()
                 ->whereHas('shopItem', function ($query) {
                     $query->where('name', 'Semilla especial');
                 })
@@ -75,13 +112,14 @@ class TreeController extends Controller
                 ]);
             }
 
-            $tree = $request->user()->trees()->create([
+            $tree = $user->trees()->create([
                 'seed_id' => $seed->id,
+                'idempotency_key' => $key,
             ]);
 
             $inventory->decrement('quantity');
 
             return $tree;
-        });
+        }, 3);
     }
 }

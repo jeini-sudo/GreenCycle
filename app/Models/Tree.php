@@ -17,6 +17,7 @@ class Tree extends Model
 
     protected $fillable = [
         'seed_id',
+        'idempotency_key',
     ];
 
     protected $attributes = [

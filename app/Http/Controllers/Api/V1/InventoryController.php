@@ -55,6 +55,8 @@ class InventoryController extends Controller
                 Response::HTTP_FORBIDDEN
             );
 
+            app(DecayController::class)->applyDecay($tree);
+
             if ($tree->status !== TreeStatus::Active) {
                 return response()->json([
                     'code' => 'TREE_ITEM_NOT_ALLOWED',

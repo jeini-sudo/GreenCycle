@@ -82,4 +82,15 @@ class DecayController extends Controller
 
         $tree->refresh();
     }
+
+    public function processDecay(): void
+    {
+        Tree::query()
+            ->where('status', TreeStatus::Active->value)
+            ->chunkById(100, function ($trees) {
+                foreach ($trees as $tree) {
+                    $this->applyDecay($tree);
+                }
+            });
+    }
 }

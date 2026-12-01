@@ -31,6 +31,8 @@ class CareController extends Controller
 
             $this->ensureUserOwnsTree($request, $tree);
 
+            app(DecayController::class)->applyDecay($tree);
+
             if ($tree->status !== TreeStatus::Active) {
                 return response()->json([
                     'code' => 'TREE_CARE_NOT_ALLOWED',
@@ -93,49 +95,51 @@ class CareController extends Controller
     }
 
     public function processAutomaticWatering(): void
-    {
-        $effects = Effect::query()
-            ->where('type', 'automatic_watering')
-            ->where('status', true)
-            ->where('expires_at', '>', now())
-            ->get(['id', 'tree_id']);
+{
+    $effects = Effect::query()
+        ->where('type', 'automatic_watering')
+        ->where('status', true)
+        ->where('expires_at', '>', now())
+        ->get(['id', 'tree_id']);
 
-        foreach ($effects as $activeEffect) {
-            DB::transaction(function () use ($activeEffect) {
-                $tree = Tree::query()
-                    ->whereKey($activeEffect->tree_id)
-                    ->lockForUpdate()
-                    ->first();
+    foreach ($effects as $activeEffect) {
+        DB::transaction(function () use ($activeEffect) {
+            $tree = Tree::query()
+                ->whereKey($activeEffect->tree_id)
+                ->lockForUpdate()
+                ->first();
 
-                if (!$tree) {
-                    return;
-                }
+            if (!$tree) {
+                return;
+            }
 
-                $effect = Effect::query()
-                    ->whereKey($activeEffect->id)
-                    ->lockForUpdate()
-                    ->first();
+            $effect = Effect::query()
+                ->whereKey($activeEffect->id)
+                ->lockForUpdate()
+                ->first();
 
-                if (
-                    !$effect ||
-                    !$effect->status ||
-                    !$effect->expires_at?->isFuture()
-                ) {
-                    return;
-                }
+            if (
+                !$effect ||
+                !$effect->status ||
+                !$effect->expires_at?->isFuture()
+            ) {
+                return;
+            }
 
-                if ($tree->status !== TreeStatus::Active) {
-                    return;
-                }
+            app(DecayController::class)->applyDecay($tree);
 
-                if ($tree->next_care_at?->isFuture()) {
-                    return;
-                }
+            if ($tree->status !== TreeStatus::Active) {
+                return;
+            }
 
-                $this->applyCareToTree($tree);
-            }, 3);
-        }
+            if ($tree->next_care_at?->isFuture()) {
+                return;
+            }
+
+            $this->applyCareToTree($tree);
+        }, 3);
     }
+}
     private function ensureUserOwnsTree(Request $request, Tree $tree): void
     {
         abort_unless($tree->user_id === $request->user()->id, Response::HTTP_FORBIDDEN);

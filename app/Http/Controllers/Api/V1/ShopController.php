@@ -24,9 +24,33 @@ class ShopController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $key = $request->validated('idempotency_key');
+
             $item = ShopItem::findOrFail(
                 $request->validated('shop_item_id')
             );
+
+            $previousPurchase = $user->purchases_history()
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($previousPurchase) {
+                if ($previousPurchase->shop_item_id !== $item->id) {
+                    return response()->json([
+                        'code' => 'IDEMPOTENCY_KEY_CONFLICT',
+                        'error' => 'Esta clave pertenece a otra compra.',
+                    ], Response::HTTP_CONFLICT);
+                }
+
+                return response()->json([
+                    'message' => 'Esta compra ya fue realizada.',
+                    'shop_item_id' => $item->id,
+                    'coins' => $user->coins,
+                    'quantity' => $user->inventory()
+                        ->where('shop_item_id', $item->id)
+                        ->value('quantity') ?? 0,
+                ], Response::HTTP_OK);
+            }
 
             if ($user->coins < $item->prize) {
                 return response()->json([
@@ -50,6 +74,7 @@ class ShopController extends Controller
                 'unit_price' => $item->prize,
                 'discounted_coins' => $item->prize,
                 'purchased_time' => now(),
+                'idempotency_key' => $key,
             ]);
 
             return response()->json([

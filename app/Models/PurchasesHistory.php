@@ -13,6 +13,7 @@ class PurchasesHistory extends Model
         'unit_price',
         'discounted_coins',
         'purchased_time',
+        'idempotency_key',
     ];
 
     protected function casts(): array
