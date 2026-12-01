@@ -20,7 +20,7 @@ class TreeHealthController extends Controller
     public function restoreHealth(Tree $tree): void
     {
         // no recuperar salud si esta muerto o cosechado o maduro
-        if ($tree->status === TreeStatus::Dead || $tree->status === TreeStatus::Harvested || $tree->status === TreeStatus::Mature) {
+        if ($tree->status === TreeStatus::dead || $tree->status === TreeStatus::harvested || $tree->status === TreeStatus::mature) {
             return;
         }
 
@@ -41,8 +41,8 @@ class TreeHealthController extends Controller
                 ->firstOrFail();
 
             if (
-                $lockedTree->status === TreeStatus::Dead ||
-                $lockedTree->status === TreeStatus::Harvested
+                $lockedTree->status === TreeStatus::dead ||
+                $lockedTree->status === TreeStatus::harvested
             ) {
                 return;
             }
@@ -92,7 +92,7 @@ class TreeHealthController extends Controller
                 'health' => $newHealth,
                 'last_decay_at' => $lastDecayAt,
                 'status' => $newHealth === 0
-                    ? TreeStatus::Dead
+                    ? TreeStatus::dead
                     : $lockedTree->status,
             ])->save();
 

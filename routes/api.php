@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CareController;
 use App\Http\Controllers\Api\V1\TreeController;
+use App\Http\Controllers\Api\V1\HarvestedController;
 use App\Http\Controllers\Api\V1\TreeHealthController;
 
 /* 
@@ -31,6 +32,7 @@ Route::apiResource('trees', TreeController::class);
 
 Route::post('trees/{tree}/care', [CareController::class, 'store'])->name('trees.care');
 
+Route::post('trees/{tree}/harvest', [HarvestedController::class, 'store'])->name('trees.harvest');
 
 
 });

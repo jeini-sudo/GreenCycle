@@ -27,7 +27,7 @@ class CareController extends Controller
         $this->ensureUserOwnsTree($request, $tree);     
 
 
-       if ($tree->status !== TreeStatus::Active) {
+       if ($tree->status !== TreeStatus::active) {
     return response()->json([
         'error' => 'Este árbol ya no puede recibir más cuidados.',
     ], Response::HTTP_CONFLICT);
@@ -66,7 +66,7 @@ class CareController extends Controller
             'progress' => $newProgress,
             'level' => $newLevel,
             'health' => min(100, $tree->health + self::HEALTH_PER_CARE),
-            'status' => $newLevel >= self::MAX_LEVEL ? TreeStatus::Mature : TreeStatus::Active,
+            'status' => $newLevel >= self::MAX_LEVEL ? TreeStatus::mature : TreeStatus::active,
             'last_care_at' => now(),
             'next_care_at' => now()->addMinutes(self::COOLDOWN_MINUTES),
         ])->save();

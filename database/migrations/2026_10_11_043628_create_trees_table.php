@@ -18,7 +18,7 @@ return new class extends Migration
             $table->integer('level')->default(0);
             $table->integer('progress')->default(0);
             $table->integer('health')->default(100);
-            $table->enum('status', ['ACTIVE', 'MATURE', 'DEAD', 'HARVESTED'])->default('ACTIVE');
+            $table->enum('status', ['active', 'mature', 'dead', 'harvested'])->default('active');
             $table->timestamp('last_care_at')->nullable();
             $table->timestamp('next_care_at')->nullable();
             $table->timestamp('last_decay_at')->nullable();
