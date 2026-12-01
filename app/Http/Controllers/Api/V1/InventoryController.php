@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\TreeStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\UseItemRequest;
 use App\Http\Resources\EffectResource;
 use App\Http\Resources\InventoryResource;
 use App\Models\Effect;
-use Illuminate\Http\Request;
-use App\Enums\TreeStatus;
-use App\Http\Requests\Api\V1\UseItemRequest;
 use App\Models\Tree;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +30,8 @@ class InventoryController extends Controller
         $activeEffects = Effect::query()
             ->with('shopItem')
             ->whereHas('tree', function ($query) use ($request) {
-                $query->where('user_id', $request->user()->id);
+                $query->where('user_id', $request->user()->id)
+                    ->where('status', TreeStatus::Active->value);
             })
             ->where('status', true)
             ->where('expires_at', '>', now())
@@ -55,6 +56,32 @@ class InventoryController extends Controller
                 Response::HTTP_FORBIDDEN
             );
 
+            $key = $request->validated('idempotency_key');
+
+            $previousEffect = $tree->effects()
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($previousEffect) {
+                if ($previousEffect->shop_item_id !== $item) {
+                    return response()->json([
+                        'code' => 'IDEMPOTENCY_KEY_CONFLICT',
+                        'error' => 'Esta clave pertenece a otra operación.',
+                    ], Response::HTTP_CONFLICT);
+                }
+
+                return response()->json([
+                    'message' => 'Este ítem ya fue utilizado.',
+                    'effect' => new EffectResource(
+                        $previousEffect->load('shopItem')
+                    ),
+                    'remaining_quantity' => $request->user()
+                        ->inventory()
+                        ->where('shop_item_id', $item)
+                        ->value('quantity') ?? 0,
+                ], Response::HTTP_OK);
+            }
+
             app(DecayController::class)->applyDecay($tree);
 
             if ($tree->status !== TreeStatus::Active) {
@@ -71,7 +98,7 @@ class InventoryController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$inventory || $inventory->quantity <= 0) {
+            if (! $inventory || $inventory->quantity <= 0) {
                 return response()->json([
                     'code' => 'ITEM_NOT_AVAILABLE',
                     'error' => 'El ítem no está disponible.',
@@ -112,18 +139,19 @@ class InventoryController extends Controller
             $effect = $tree->effects()->create([
                 'shop_item_id' => $inventory->shop_item_id,
                 'type' => $effectType,
-                'started_time' => now(),
+                'started_at' => now(),
                 'expires_at' => now()->addMinutes($duration),
                 'status' => true,
+                'idempotency_key' => $key,
             ]);
 
             $inventory->decrement('quantity');
 
-            return [
+            return response()->json([
                 'message' => 'Ítem utilizado correctamente.',
                 'effect' => new EffectResource($effect->load('shopItem')),
                 'remaining_quantity' => $inventory->fresh()->quantity,
-            ];
+            ], Response::HTTP_OK);
         }, 3);
     }
 }

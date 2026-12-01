@@ -2,12 +2,11 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CareController;
-use App\Http\Controllers\Api\V1\InventoryController;
-use App\Http\Controllers\Api\V1\TreeController;
 use App\Http\Controllers\Api\V1\HarvestController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\ShopController;
+use App\Http\Controllers\Api\V1\TreeController;
 use Illuminate\Support\Facades\Route;
-
 
 Route::post('register', [AuthController::class, 'register'])
     ->middleware('throttle:5,1')
@@ -39,7 +38,6 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function (): void {
         ->name('inventory.index');
 
     Route::post('inventory/{item}/use', [InventoryController::class, 'useItem'])
+        ->whereNumber('item')
         ->name('inventory.use');
 });
-
-

@@ -11,15 +11,16 @@ class Effect extends Model
         'shop_item_id',
         'tree_id',
         'type',
-        'started_time',
+        'started_at',
         'expires_at',
         'status',
+        'idempotency_key',
     ];
 
     protected function casts(): array
     {
         return [
-            'started_time' => 'datetime',
+            'started_at' => 'datetime',
             'expires_at' => 'datetime',
             'status' => 'boolean',
         ];

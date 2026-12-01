@@ -5,21 +5,21 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PurchasesHistory extends Model
+class PurchaseHistory extends Model
 {
     protected $fillable = [
         'shop_item_id',
-        'count_items',
+        'quantity',
         'unit_price',
-        'discounted_coins',
-        'purchased_time',
+        'coins_spent',
+        'purchased_at',
         'idempotency_key',
     ];
 
     protected function casts(): array
     {
         return [
-            'purchased_time' => 'datetime',
+            'purchased_at' => 'datetime',
         ];
     }
 

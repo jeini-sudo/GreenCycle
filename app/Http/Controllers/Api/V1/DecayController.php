@@ -17,16 +17,12 @@ class DecayController extends Controller
     public function applyDecay(Tree $tree): void
     {
         DB::transaction(function () use ($tree) {
-
-            $lockedTree = Tree::whereKey($tree->id)
+            $lockedTree = Tree::query()
+                ->whereKey($tree->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (
-                $lockedTree->status === TreeStatus::Dead ||
-                $lockedTree->status === TreeStatus::Harvested ||
-                $lockedTree->status === TreeStatus::Mature
-            ) {
+            if ($lockedTree->status !== TreeStatus::Active) {
                 return;
             }
 
@@ -66,18 +62,25 @@ class DecayController extends Controller
                 ($completedIntervals * self::DECAY_DAMAGE)
             );
 
-            $lastDecayAt = $startDate->copy()->addSeconds(
-                $completedIntervals * $intervalSeconds
-            );
+            $lastDecayAt = $startDate->copy()
+                ->addSeconds($completedIntervals * $intervalSeconds);
 
             $lockedTree->forceFill([
                 'health' => $newHealth,
                 'last_decay_at' => $lastDecayAt,
                 'status' => $newHealth === 0
                     ? TreeStatus::Dead
-                    : $lockedTree->status,
+                    : TreeStatus::Active,
+                'next_care_at' => $newHealth === 0
+                    ? null
+                    : $lockedTree->next_care_at,
             ])->save();
 
+            if ($newHealth === 0) {
+                $lockedTree->effects()
+                    ->where('status', true)
+                    ->update(['status' => false]);
+            }
         }, 3);
 
         $tree->refresh();

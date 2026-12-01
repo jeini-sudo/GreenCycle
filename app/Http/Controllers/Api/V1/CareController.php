@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\TreeStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TreeResource;
+use App\Models\Effect;
 use App\Models\Tree;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use App\Models\Effect;
 
 class CareController extends Controller
 {
@@ -82,64 +82,75 @@ class CareController extends Controller
             $newProgress = 0;
         }
 
+        $status = $newLevel >= self::MAX_LEVEL
+            ? TreeStatus::Mature
+            : TreeStatus::Active;
+
         $tree->forceFill([
             'progress' => $newProgress,
             'level' => $newLevel,
             'health' => min(100, $tree->health + self::HEALTH_PER_CARE),
-            'status' => $newLevel >= self::MAX_LEVEL
-                ? TreeStatus::Mature
-                : TreeStatus::Active,
+            'status' => $status,
             'last_care_at' => now(),
-            'next_care_at' => now()->addMinutes($cooldownMinutes),
+            'next_care_at' => $status === TreeStatus::Active
+                ? now()->addMinutes($cooldownMinutes)
+                : null,
         ])->save();
+
+        if ($status === TreeStatus::Mature) {
+            $tree->effects()
+                ->where('status', true)
+                ->update(['status' => false]);
+        }
     }
 
     public function processAutomaticWatering(): void
-{
-    $effects = Effect::query()
-        ->where('type', 'automatic_watering')
-        ->where('status', true)
-        ->where('expires_at', '>', now())
-        ->get(['id', 'tree_id']);
+    {
+        $effects = Effect::query()
+            ->where('type', 'automatic_watering')
+            ->where('status', true)
+            ->where('expires_at', '>', now())
+            ->get(['id', 'tree_id']);
 
-    foreach ($effects as $activeEffect) {
-        DB::transaction(function () use ($activeEffect) {
-            $tree = Tree::query()
-                ->whereKey($activeEffect->tree_id)
-                ->lockForUpdate()
-                ->first();
+        foreach ($effects as $activeEffect) {
+            DB::transaction(function () use ($activeEffect) {
+                $tree = Tree::query()
+                    ->whereKey($activeEffect->tree_id)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (!$tree) {
-                return;
-            }
+                if (! $tree) {
+                    return;
+                }
 
-            $effect = Effect::query()
-                ->whereKey($activeEffect->id)
-                ->lockForUpdate()
-                ->first();
+                $effect = Effect::query()
+                    ->whereKey($activeEffect->id)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (
-                !$effect ||
-                !$effect->status ||
-                !$effect->expires_at?->isFuture()
-            ) {
-                return;
-            }
+                if (
+                    ! $effect ||
+                    ! $effect->status ||
+                    ! $effect->expires_at?->isFuture()
+                ) {
+                    return;
+                }
 
-            app(DecayController::class)->applyDecay($tree);
+                app(DecayController::class)->applyDecay($tree);
 
-            if ($tree->status !== TreeStatus::Active) {
-                return;
-            }
+                if ($tree->status !== TreeStatus::Active) {
+                    return;
+                }
 
-            if ($tree->next_care_at?->isFuture()) {
-                return;
-            }
+                if ($tree->next_care_at?->isFuture()) {
+                    return;
+                }
 
-            $this->applyCareToTree($tree);
-        }, 3);
+                $this->applyCareToTree($tree);
+            }, 3);
+        }
     }
-}
+
     private function ensureUserOwnsTree(Request $request, Tree $tree): void
     {
         abort_unless($tree->user_id === $request->user()->id, Response::HTTP_FORBIDDEN);

@@ -12,7 +12,7 @@ class ShopItemSeeder extends Seeder
         ShopItem::updateOrCreate(
             ['name' => 'Acelerador'],
             [
-                'prize' => 5,
+                'price' => 5,
                 'description' => 'Reduce el cooldown manual a 30 minutos durante 2 horas.',
             ]
         );
@@ -20,7 +20,7 @@ class ShopItemSeeder extends Seeder
         ShopItem::updateOrCreate(
             ['name' => 'Riego automático'],
             [
-                'prize' => 8,
+                'price' => 8,
                 'description' => 'Aplica cuidados automáticos durante 6 horas.',
             ]
         );
@@ -28,7 +28,7 @@ class ShopItemSeeder extends Seeder
         ShopItem::updateOrCreate(
             ['name' => 'Semilla especial'],
             [
-                'prize' => 15,
+                'price' => 15,
                 'description' => 'Requiere 3 cuidados por nivel y recompensa 7 monedas.',
             ]
         );

@@ -14,16 +14,13 @@ return new class extends Migration
         Schema::create('seeds', function (Blueprint $table) {
             $table->id();
             $table->string('seed_name');
-            $table->boolean('special_seed')->default(false);
+            $table->boolean('is_special')->default(false);
             $table->integer('cares_per_level')->default(5);
             $table->integer('harvest_reward')->default(10);
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('seeds');

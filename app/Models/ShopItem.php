@@ -9,13 +9,13 @@ class ShopItem extends Model
 {
     protected $fillable = [
         'name',
-        'prize',
+        'price',
         'description',
     ];
 
-    public function purchasesHistories(): HasMany
+    public function purchaseHistory(): HasMany
     {
-        return $this->hasMany(PurchasesHistory::class);
+        return $this->hasMany(PurchaseHistory::class);
     }
 
     public function inventories(): HasMany

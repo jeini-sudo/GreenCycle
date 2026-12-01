@@ -16,16 +16,16 @@ return new class extends Migration
             $table->foreignId('shop_item_id')->constrained()->cascadeOnDelete();
             $table->foreignId('tree_id')->constrained()->cascadeOnDelete();
             $table->string('type');
-            $table->timestamp('started_time')->nullable();
+            $table->timestamp('started_at')->nullable();
             $table->timestamp('expires_at')->nullable();
             $table->boolean('status')->default(false);
+            $table->uuid('idempotency_key')->nullable();
             $table->timestamps();
+
+            $table->unique(['tree_id', 'idempotency_key']);
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('effects');

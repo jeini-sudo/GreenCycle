@@ -30,7 +30,7 @@ class ShopController extends Controller
                 $request->validated('shop_item_id')
             );
 
-            $previousPurchase = $user->purchases_history()
+            $previousPurchase = $user->purchaseHistory()
                 ->where('idempotency_key', $key)
                 ->first();
 
@@ -52,28 +52,35 @@ class ShopController extends Controller
                 ], Response::HTTP_OK);
             }
 
-            if ($user->coins < $item->prize) {
+            if ($user->coins < $item->price) {
                 return response()->json([
                     'code' => 'INSUFFICIENT_COINS',
                     'error' => 'No tienes suficientes monedas.',
                 ], Response::HTTP_CONFLICT);
             }
 
-            $inventory = $user->inventory()->firstOrCreate(
-                ['shop_item_id' => $item->id],
-                ['quantity' => 0]
-            );
+            $inventory = $user->inventory()
+                ->where('shop_item_id', $item->id)
+                ->lockForUpdate()
+                ->first();
 
-            $user->decrement('coins', $item->prize);
+            if (! $inventory) {
+                $inventory = $user->inventory()->create([
+                    'shop_item_id' => $item->id,
+                    'quantity' => 0,
+                ]);
+            }
+
+            $user->decrement('coins', $item->price);
 
             $inventory->increment('quantity');
 
-            $user->purchases_history()->create([
+            $user->purchaseHistory()->create([
                 'shop_item_id' => $item->id,
-                'count_items' => 1,
-                'unit_price' => $item->prize,
-                'discounted_coins' => $item->prize,
-                'purchased_time' => now(),
+                'quantity' => 1,
+                'unit_price' => $item->price,
+                'coins_spent' => $item->price,
+                'purchased_at' => now(),
                 'idempotency_key' => $key,
             ]);
 

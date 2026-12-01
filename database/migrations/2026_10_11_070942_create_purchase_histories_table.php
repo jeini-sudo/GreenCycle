@@ -11,23 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('purchases_histories', function (Blueprint $table) {
+        Schema::create('purchase_histories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('shop_item_id')->constrained()->cascadeOnDelete();
-            $table->integer('count_items');
+            $table->integer('quantity');
             $table->integer('unit_price');
-            $table->integer('discounted_coins');
-            $table->timestamp('purchased_time');
+            $table->integer('coins_spent');
+            $table->timestamp('purchased_at');
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('purchases_histories');
+        Schema::dropIfExists('purchase_histories');
     }
 };

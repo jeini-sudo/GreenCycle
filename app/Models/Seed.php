@@ -14,7 +14,7 @@ class Seed extends Model
 
     protected $fillable = [
         'seed_name',
-        'special_seed',
+        'is_special',
         'cares_per_level',
         'harvest_reward',
     ];
@@ -22,7 +22,7 @@ class Seed extends Model
     protected function casts(): array
     {
         return [
-            'special_seed' => 'boolean',
+            'is_special' => 'boolean',
         ];
     }
 

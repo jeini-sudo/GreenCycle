@@ -12,7 +12,7 @@ class SeedSeeder extends Seeder
         Seed::updateOrCreate(
             ['seed_name' => 'Semilla básica'],
             [
-                'special_seed' => false,
+                'is_special' => false,
                 'cares_per_level' => 5,
                 'harvest_reward' => 10,
             ]
@@ -21,7 +21,7 @@ class SeedSeeder extends Seeder
         Seed::updateOrCreate(
             ['seed_name' => 'Semilla especial'],
             [
-                'special_seed' => true,
+                'is_special' => true,
                 'cares_per_level' => 3,
                 'harvest_reward' => 7,
             ]

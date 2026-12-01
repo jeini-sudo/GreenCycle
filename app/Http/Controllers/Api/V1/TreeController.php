@@ -2,36 +2,42 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\TreeStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreTreeRequest;
 use App\Http\Resources\TreeResource;
+use App\Models\Seed;
 use App\Models\Tree;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use App\Models\Seed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use App\Models\User;
 
 class TreeController extends Controller
 {
     public function index(Request $request)
     {
-        //
-        $tree = $request->user()
+        $trees = $request->user()
             ->trees()
             ->with('seed')
             ->latest()
             ->paginate(15);
 
-        return TreeResource::collection($tree);
+        foreach ($trees as $tree) {
+            if ($tree->status === TreeStatus::Active) {
+                app(DecayController::class)->applyDecay($tree);
+            }
+        }
+
+        return TreeResource::collection($trees);
     }
 
     public function store(StoreTreeRequest $request)
     {
         $seed = Seed::findOrFail($request->integer('seed_id'));
 
-        $tree = $seed->special_seed
+        $tree = $seed->is_special
             ? $this->createSpecialTree($request, $seed)
             : $request->user()->trees()->create([
                 'seed_id' => $seed->id,
@@ -50,9 +56,11 @@ class TreeController extends Controller
     {
         $this->ensureUserOwnsTree($request, $tree);
 
+        app(DecayController::class)->applyDecay($tree);
+
         return new TreeResource($tree->load([
             'seed',
-            'effects' => fn($query) => $query
+            'effects' => fn ($query) => $query
                 ->with('shopItem')
                 ->where('status', true)
                 ->where('expires_at', '>', now()),
@@ -106,7 +114,7 @@ class TreeController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$inventory || $inventory->quantity <= 0) {
+            if (! $inventory || $inventory->quantity <= 0) {
                 throw ValidationException::withMessages([
                     'seed_id' => 'No tienes semillas especiales disponibles.',
                 ]);

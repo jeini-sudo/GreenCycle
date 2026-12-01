@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('purchases_histories', function (Blueprint $table) {
+        Schema::table('purchase_histories', function (Blueprint $table) {
             $table->uuid('idempotency_key')->nullable();
 
             $table->unique(['user_id', 'idempotency_key']);
@@ -17,7 +17,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('purchases_histories', function (Blueprint $table) {
+        Schema::table('purchase_histories', function (Blueprint $table) {
             $table->dropUnique(['user_id', 'idempotency_key']);
             $table->dropColumn('idempotency_key');
         });

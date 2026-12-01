@@ -20,11 +20,11 @@ class TreeResource extends JsonResource
             'progress' => $this->progress,
             'health' => $this->health,
             'status' => $this->status,
-            'seed' => $this->whenLoaded('seed', fn() => [
+            'seed' => $this->whenLoaded('seed', fn () => [
                 'id' => $this->seed->id,
                 'seed_name' => $this->seed->seed_name,
                 'cares_per_level' => $this->seed->cares_per_level,
-                'special_seed' => $this->seed->special_seed,
+                'is_special' => $this->seed->is_special,
             ]),
             'last_care_at' => $this->last_care_at?->toISOString(),
             'next_care_at' => $this->next_care_at?->toISOString(),
@@ -32,7 +32,7 @@ class TreeResource extends JsonResource
             'harvested_at' => $this->harvested_at?->toISOString(),
             'active_effects' => $this->whenLoaded(
                 'effects',
-                fn() => EffectResource::collection($this->effects)
+                fn () => EffectResource::collection($this->effects)
             ),
         ];
     }

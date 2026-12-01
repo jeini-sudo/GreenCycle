@@ -12,8 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-// coins o pensarlo como wallet
-#[Fillable(['name', 'email', 'password', 'coins'])]
+#[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -31,17 +30,21 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+
     }
+
+    protected $attributes = [
+        'coins' => 0,
+    ];
 
     public function trees(): HasMany
     {
         return $this->hasMany(Tree::class);
     }
 
-    public function purchases_history(): HasMany
+    public function purchaseHistory(): HasMany
     {
-
-        return $this->hasMany(PurchasesHistory::class);
+        return $this->hasMany(PurchaseHistory::class);
     }
 
     public function inventory(): HasMany

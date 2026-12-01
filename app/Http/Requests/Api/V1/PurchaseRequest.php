@@ -20,9 +20,9 @@ class PurchaseRequest extends FormRequest
     }
 
     protected function prepareForValidation(): void
-{
-    $this->merge([
-        'idempotency_key' => $this->header('Idempotency-Key'),
-    ]);
-}
+    {
+        $this->merge([
+            'idempotency_key' => $this->header('Idempotency-Key'),
+        ]);
+    }
 }

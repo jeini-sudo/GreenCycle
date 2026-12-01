@@ -20,7 +20,7 @@ class EffectResource extends JsonResource
             'tree_id' => $this->tree_id,
             'type' => $this->type,
             'name' => $this->shopItem->name,
-            'started_time' => $this->started_time,
+            'started_at' => $this->started_at,
             'expires_at' => $this->expires_at,
         ];
     }

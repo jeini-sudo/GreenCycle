@@ -24,6 +24,14 @@ class UseItemRequest extends FormRequest
     {
         return [
             'tree_id' => ['required', 'integer', 'exists:trees,id'],
+            'idempotency_key' => ['required', 'uuid'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'idempotency_key' => $this->header('Idempotency-Key'),
+        ]);
     }
 }

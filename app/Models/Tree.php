@@ -72,7 +72,12 @@ class Tree extends Model
             $tree->forceFill([
                 'status' => TreeStatus::Harvested,
                 'harvested_at' => now(),
+                'next_care_at' => null,
             ])->save();
+
+            $tree->effects()
+                ->where('status', true)
+                ->update(['status' => false]);
 
             $tree->user()->increment('coins', $reward);
 
