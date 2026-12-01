@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,11 +29,28 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            $status = $e->status;
+
             return response()->json([
-                'code' => 'VALIDATION_ERROR',
-                'error' => 'Los datos proporcionados no son válidos.',
+                'code' => $status === 401
+                    ? 'INVALID_CREDENTIALS'
+                    : 'VALIDATION_ERROR',
+                'error' => $status === 401
+                    ? 'Las credenciales proporcionadas no son correctas.'
+                    : 'Los datos proporcionados no son válidos.',
                 'errors' => $e->errors(),
-            ], 422);
+            ], $status);
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'code' => 'UNAUTHENTICATED',
+                'error' => 'Debes iniciar sesión.',
+            ], 401);
         });
 
         $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
