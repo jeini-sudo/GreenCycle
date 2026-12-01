@@ -11,4 +11,4 @@ Artisan::command('inspire', function () {
 
 Schedule::call(function () {
     app(CareController::class)->processAutomaticWatering();
-})->everyMinute()->withoutOverlapping();
+})->everyMinute()->name('tree-health-decay')->withoutOverlapping();

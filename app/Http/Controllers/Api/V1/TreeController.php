@@ -9,7 +9,6 @@ use App\Models\Tree;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use App\Models\Seed;
-use App\Models\ShopItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -55,7 +54,7 @@ class TreeController extends Controller
 
     private function ensureUserOwnsTree(Request $request, Tree $tree): void
     {
-        abort_unless($tree->user_id === $request->user()->id, Response::HTTP_NOT_FOUND);
+        abort_unless($tree->user_id === $request->user()->id, Response::HTTP_FORBIDDEN);
     }
 
 

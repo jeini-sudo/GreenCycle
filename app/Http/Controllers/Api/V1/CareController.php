@@ -94,22 +94,16 @@ class CareController extends Controller
 
     public function processAutomaticWatering(): void
     {
-        $effectIds = Effect::query()
+        $effects = Effect::query()
             ->where('type', 'automatic_watering')
             ->where('status', true)
             ->where('expires_at', '>', now())
-            ->pluck('id');
+            ->get(['id', 'tree_id']);
 
-        foreach ($effectIds as $effectId) {
-            DB::transaction(function () use ($effectId) {
-                $candidate = Effect::find($effectId);
-
-                if (!$candidate) {
-                    return;
-                }
-
+        foreach ($effects as $activeEffect) {
+            DB::transaction(function () use ($activeEffect) {
                 $tree = Tree::query()
-                    ->whereKey($candidate->tree_id)
+                    ->whereKey($activeEffect->tree_id)
                     ->lockForUpdate()
                     ->first();
 
@@ -118,7 +112,7 @@ class CareController extends Controller
                 }
 
                 $effect = Effect::query()
-                    ->whereKey($effectId)
+                    ->whereKey($activeEffect->id)
                     ->lockForUpdate()
                     ->first();
 
@@ -131,8 +125,6 @@ class CareController extends Controller
                 }
 
                 if ($tree->status !== TreeStatus::Active) {
-                    $effect->update(['status' => false]);
-
                     return;
                 }
 
@@ -144,7 +136,6 @@ class CareController extends Controller
             }, 3);
         }
     }
-
     private function ensureUserOwnsTree(Request $request, Tree $tree): void
     {
         abort_unless($tree->user_id === $request->user()->id, Response::HTTP_FORBIDDEN);

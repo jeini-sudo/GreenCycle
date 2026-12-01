@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PurchasesHistory extends Model
 {
     protected $fillable = [
-
+        'shop_item_id',
+        'count_items',
+        'unit_price',
+        'discounted_coins',
+        'purchased_time',
     ];
 
     protected function casts(): array

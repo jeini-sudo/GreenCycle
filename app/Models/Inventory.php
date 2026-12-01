@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Inventory extends Model
 {
-    protected $fillable = [];
+    protected $fillable = [
+        'shop_item_id',
+        'quantity',
+    ];
 
     public function user(): BelongsTo
     {

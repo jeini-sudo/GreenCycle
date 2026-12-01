@@ -69,7 +69,7 @@ class TreeControllerTest extends TestCase
         ]);
 
         $this->getJson("/api/trees/{$tree->id}")
-            ->assertNotFound();
+            ->assertForbidden();
     }
 
     public function test_unauthenticated_user_cannot_access_trees(): void

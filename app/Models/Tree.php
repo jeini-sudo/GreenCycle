@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class Tree extends Model
 {
@@ -53,21 +52,30 @@ class Tree extends Model
         return $this->hasMany(Effect::class);
     }
 
-    public function harvest(): void
+    public function harvest(): int
     {
-        if ($this->status !== TreeStatus::Mature) {
-            throw ValidationException::withMessages([
-                'tree' => 'Este árbol no está listo para cosechar',
-            ]);
-        }
+        return DB::transaction(function () {
+            $tree = self::query()
+                ->whereKey($this->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        DB::transaction(function () {
-            $this->forceFill([
+            abort_unless(
+                $tree->status === TreeStatus::Mature,
+                409,
+                'Este árbol no está listo para cosechar.'
+            );
+
+            $reward = $tree->seed->harvest_reward;
+
+            $tree->forceFill([
                 'status' => TreeStatus::Harvested,
                 'harvested_at' => now(),
             ])->save();
 
-            $this->user->increment('coins', $this->seed->harvest_reward);
-        });
+            $tree->user()->increment('coins', $reward);
+
+            return $reward;
+        }, 3);
     }
 }
